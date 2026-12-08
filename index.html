@@ -1,1 +1,766 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Quête du Donjon</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1120;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+      text-align: center;
+    }
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      margin: 0 0 16px;
+      font-size: 0.95rem;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.78rem;
+      display: block;
+    }
+    .stat-value {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .inventory-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--card-2);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    .log {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 120px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+    .log p {
+      margin: 0 0 8px;
+    }
+    .log p:last-child {
+      margin-bottom: 0;
+    }
+    .ok { color: var(--success); }
+    .err { color: var(--danger); }
+    .warn { color: var(--warn); }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    button:hover {
+      background: var(--accent-hover);
+    }
+    button:active {
+      transform: scale(0.99);
+    }
+    button.secondary {
+      background: #334155;
+    }
+    button.secondary:hover {
+      background: #475569;
+    }
+    button.success {
+      background: #16a34a;
+    }
+    button.success:hover {
+      background: #15803d;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .shop-item button {
+      text-align: center;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>⚔️ LA QUÊTE DU DONJON</h1>
+      <p class="subtitle">Explore 10 donjons, affronte des ennemis, gère ton inventaire et atteins la sortie !</p>
+
+      <div id="start-screen">
+        <p>Tu es équipé d'une <strong>Épée 🤺</strong>, tu as <strong>3 vies</strong>, et il te faut au moins <strong>3 étoiles</strong> par niveau pour passer au suivant.</p>
+        <div class="row">
+          <input id="player-name-input" type="text" maxlength="25" placeholder="Nom de ton aventurier (ex. Josias)" />
+          <button id="start-btn" class="success" style="text-align:center;">Commencer la quête</button>
+        </div>
+      </div>
+
+      <div id="hud" class="hidden">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Aventurier</span>
+            <span id="hud-name" class="stat-value">-</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Niveau & Difficulté</span>
+            <span id="hud-level" class="stat-value">-</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Épreuve & Sortie</span>
+            <span id="hud-step" class="stat-value">-</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Vies</span>
+            <span id="hud-lives" class="stat-value">-</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Pièces</span>
+            <span id="hud-coins" class="stat-value">-</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Étoiles (Niv / Total)</span>
+            <span id="hud-stars" class="stat-value">-</span>
+          </div>
+        </div>
+        <div class="inventory-box">
+          <strong>🎒 Inventaire :</strong> <span id="hud-inventory">vide</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="game-panel" class="card hidden">
+      <div id="log" class="log"></div>
+      <div id="choices" class="choices"></div>
+    </div>
+
+    <div id="shop-panel" class="card hidden">
+      <h2>🛒 Marchand du Donjon</h2>
+      <p id="shop-status"></p>
+      <div class="choices">
+        <div class="shop-item">
+          <div><strong>🧪 Potion de soin</strong> (+1 vie, ajoutée à l'inventaire) — <strong>3 🪙</strong></div>
+          <button onclick="buyItem('potion')">Acheter</button>
+        </div>
+        <div class="shop-item">
+          <div><strong>🛡️ Bouclier</strong> (bloque 1 attaque) — <strong>3 🪙</strong></div>
+          <button onclick="buyItem('bouclier')">Acheter</button>
+        </div>
+        <div class="shop-item">
+          <div><strong>🏮 Lanterne</strong> (aide à repérer la sortie) — <strong>4 🪙</strong></div>
+          <button onclick="buyItem('lanterne')">Acheter</button>
+        </div>
+        <div class="shop-item">
+          <div><strong>🥾 Bottes rapides</strong> (atténue une alerte) — <strong>4 🪙</strong></div>
+          <button onclick="buyItem('bottes')">Acheter</button>
+        </div>
+        <div class="shop-item">
+          <div><strong>🔑 Clé en fer</strong> (coffre scellé de sortie) — <strong>6 🪙</strong></div>
+          <button onclick="buyItem('cle')">Acheter</button>
+        </div>
+        <button class="secondary" style="text-align:center;" onclick="leaveShop()">Quitter la boutique et continuer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PRIX_POTION = 3;
+    const PRIX_BOUCLIER = 3;
+    const PRIX_LANTERNE = 4;
+    const PRIX_BOTTES = 4;
+    const PRIX_CLE = 6;
+    const ETOILES_REQUISES = 3;
+
+    const DIFFICULTES = {
+      1: "Facile",
+      2: "Facile",
+      3: "Modérée (Marchand)",
+      4: "Modérée",
+      5: "Tendue",
+      6: "Difficile",
+      7: "Difficile (Forge)",
+      8: "Très difficile",
+      9: "Épique",
+      10: "Cauchemar (Boss Final)"
+    };
+
+    const ENNEMIS_PAR_NIVEAU = {
+      1: ["Gobelin des Ruines", "Chauve-Souris Géante", "Voleur d'Ombre"],
+      2: ["Rat Géant des Cavernes", "Slime Acide", "Pillard des Tunnels"],
+      3: ["Squelette Garde", "Archer des Cendres", "Goule des Fosses"],
+      4: ["Araignée de Pierre", "Mille-Pattes Cuirassé", "Gargouille Endormie"],
+      5: ["Spectre de la Bibliothèque", "Esprit Errant", "Gardien des Livres"],
+      6: ["Golem Fissuré", "Automate Rouillé", "Sentinelle de Basalte"],
+      7: ["Chasseur de la Forge", "Élémentaire de Braise", "Forgeron Corrompu"],
+      8: ["Ombre Hurleuse", "Traqueur Nocturne", "Fantôme des Brumes"],
+      9: ["Gardien d'Obsidienne", "Chevalier Déchu", "Colosse de Guerre"],
+      10: ["Seigneur du Donjon", "Lieutenant des Abysses", "Ombre du Roi Déchu"]
+    };
+
+    const EVENEMENTS_EXPLORATION = [
+      ["decouverte", "Coffre aux ferrures anciennes", "Un coffre poussiéreux repose près d'une grille gravée d'une flèche vers la sortie.", "Déverrouiller doucement avec la pointe de ton Épée 🤺.", "Briser le cadenas d'un coup sec.", "1"],
+      ["piege", "Dalles à bascule", "Le sol devant toi mène vers un couloir de sortie, mais des dalles bougent.", "Avancer en posant le pied sur les bords fixes.", "Traverser d'un seul élan rapide.", "1"],
+      ["decouverte", "Autel des voyageurs", "Une statue indique la direction de la sortie de ce donjon.", "Observer l'orientation de la statue et fouiller le socle.", "Prendre directement l'objet sur le socle.", "2"],
+      ["piege", "Nuage de spores", "Une brume violette bloque l'accès à une galerie menant à la sortie.", "Retenir ton souffle et contourner par la corniche.", "Traverser le nuage au pas de course.", "1"],
+      ["decouverte", "Cachette sous les planches", "Une planche creuse cache un plan du couloir vers la sortie.", "Soulever la planche avec précaution.", "Ignorer le sol et pousser la porte suivante.", "1"],
+      ["piege", "Pendule à lames", "Une lame massive oscille devant le passage de sortie.", "Attendre la fin de l'élan du pendule avant de passer.", "Se glisser pendant que la lame descend.", "1"],
+      ["decouverte", "Fresque murale cachée", "Une fresque montre les salles à traverser pour atteindre la sortie.", "Nettoyer la mousse pour lire les repères.", "Passer outre et monter les marches.", "1"],
+      ["piege", "Fosse recouverte de feuilles", "Des feuilles mortes cachent le sol sur le chemin de la sortie.", "Sonder le sol avec ton Épée 🤺 avant d'avancer.", "Marcher droit au milieu des feuilles.", "1"],
+      ["decouverte", "Bourse oubliée près d'une torche", "Une bourse brille près d'une torche indiquant la direction de la sortie.", "Ramasser la bourse en surveillant les ombres.", "Continuer sans t'arrêter.", "1"],
+      ["piege", "Flèches murales", "Des fentes percent les murs le long du couloir vers la sortie.", "Avancer en te collant au mur le plus bas.", "Courir en zigzag au milieu du couloir.", "2"],
+      ["decouverte", "Passage derrière la cascade souterraine", "Derrière l'eau se cache un raccourci vers la sortie du niveau.", "Regarder derrière le rideau d'eau.", "Longer la paroi humide sans t'arrêter.", "1"],
+      ["piege", "Pont de cordes usées", "Un pont suspendu relie cette salle à la porte de sortie.", "Répartir ton poids et avancer lentement.", "Traverser à grandes enjambées.", "1"]
+    ];
+
+    let state = {};
+    let pendingShopAfterStep = false;
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function choice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function logMsg(html, cls = "") {
+      const log = document.getElementById("log");
+      const p = document.createElement("p");
+      if (cls) p.className = cls;
+      p.innerHTML = html;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function setChoices(buttons) {
+      const box = document.getElementById("choices");
+      box.innerHTML = "";
+      buttons.forEach(b => {
+        const btn = document.createElement("button");
+        btn.innerHTML = b.label;
+        if (b.cls) btn.className = b.cls;
+        btn.onclick = b.action;
+        box.appendChild(btn);
+      });
+    }
+
+    function updateHud() {
+      document.getElementById("hud-name").textContent = `${state.nom} (Lien: ${state.dernierEtat})`;
+      document.getElementById("hud-level").textContent = `${state.niveau}/10 — ${DIFFICULTES[state.niveau]}`;
+      const sortieTxt = state.sortieTrouvee ? "🚪 Sortie repérée" : "🧭 Sortie à trouver";
+      document.getElementById("hud-step").textContent = `Épreuve ${state.numEpreuve}/10 • ${sortieTxt}`;
+      document.getElementById("hud-lives").textContent = `${state.vies}/3 ❤️`;
+      document.getElementById("hud-coins").textContent = `${state.pieces} 🪙`;
+      document.getElementById("hud-stars").textContent = `${state.etoilesNiveau} / ${state.etoilesTotales + state.etoilesNiveau} ⭐`;
+      document.getElementById("hud-inventory").textContent = state.inventaire.length ? state.inventaire.join(", ") : "vide";
+    }
+
+    function gagnerDecouverte(texte) {
+      state.pieces += 3;
+      state.stats.decouvertes += 1;
+      logMsg(`✨ Découverte : ${texte} (+3 🪙 ! Total : ${state.pieces} 🪙)`, "ok");
+    }
+
+    function subirAttaqueEnnemi(ennemi, degats = 1) {
+      logMsg(`💥 ${ennemi} attaque !`, "warn");
+      const idx = state.inventaire.indexOf("Bouclier");
+      if (idx !== -1) {
+        state.inventaire.splice(idx, 1);
+        logMsg(`🛡️ Tu utilises ton Bouclier pour bloquer l'attaque de ${ennemi} ! Le bouclier se brise. (Vies : ${state.vies}/3)`, "ok");
+        return;
+      }
+      state.vies = Math.max(0, state.vies - degats);
+      logMsg(`💔 ${ennemi} te touche (-${degats} vie). Vies restantes : ${state.vies}/3`, "err");
+    }
+
+    function franchirSortie() {
+      if (state.niveau < 10) {
+        logMsg(`🚪 Tu ouvres la porte de sortie du Niveau ${state.niveau} et explores le passage vers le Niveau ${state.niveau + 1} !`, "ok");
+      } else {
+        logMsg(`🚪 Tu franchis la Grande Sortie du Niveau 10 : la liberté et la gloire t'attendent hors du donjon !`, "ok");
+      }
+      const keyIdx = state.inventaire.indexOf("Clé en fer");
+      if (keyIdx !== -1 && (state.niveau === 5 || state.niveau === 10)) {
+        state.inventaire.splice(keyIdx, 1);
+        gagnerDecouverte(`Coffre scellé de la sortie du Niveau ${state.niveau}`);
+      }
+    }
+
+    function startNewGame(keepName = false) {
+      let nom = keepName && state.nom ? state.nom : document.getElementById("player-name-input").value.trim();
+      if (!nom) nom = "Aventurier";
+      nom = nom.charAt(0).toUpperCase() + nom.slice(1);
+
+      state = {
+        nom,
+        niveau: 1,
+        numEpreuve: 1,
+        etoilesNiveau: 0,
+        etoilesTotales: 0,
+        pieces: 0,
+        vies: 3,
+        inventaire: ["Épée 🤺"],
+        sortieTrouvee: false,
+        dernierEtat: "neutre",
+        evenements: [],
+        ennemis: [],
+        stats: { decouvertes: 0, ennemisElimines: 0 }
+      };
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("shop-panel").classList.add("hidden");
+      document.getElementById("hud").classList.remove("hidden");
+      document.getElementById("game-panel").classList.remove("hidden");
+      document.getElementById("log").innerHTML = "";
+
+      logMsg(`<strong>=== LA QUÊTE DU DONJON ===</strong>`);
+      logMsg(`Aventurier <strong>${state.nom}</strong>, es-tu prêt à conquérir ces 10 donjons ? Chaque découverte rapporte +3 🪙, chaque ennemi éliminé donne 2 ou 3 🪙, et il faut au moins ${ETOILES_REQUISES} étoiles par niveau.`);
+
+      startLevel(state.niveau);
+    }
+
+    function startLevel(niveau) {
+      state.niveau = niveau;
+      state.numEpreuve = 1;
+      state.etoilesNiveau = 0;
+      state.sortieTrouvee = false;
+      state.dernierEtat = "neutre";
+      state.evenements = shuffle(EVENEMENTS_EXPLORATION);
+      state.ennemis = shuffle(ENNEMIS_PAR_NIVEAU[niveau]);
+
+      logMsg(`<hr style="border-color:#334155;"><strong>🚀 NIVEAU ${niveau}/10 — ${DIFFICULTES[niveau]}</strong>`);
+      logMsg(`Mission : explorer le donjon jusqu'à la sortie avec au moins ${ETOILES_REQUISES} étoiles.`);
+      prepareStep();
+    }
+
+    function prepareStep() {
+      updateHud();
+      if (state.vies <= 0) {
+        handleElimination();
+        return;
+      }
+
+      if (state.inventaire.includes("Potion de soin") && state.vies < 3) {
+        setChoices([
+          {
+            label: "🧪 Boire la Potion de soin (+1 vie)",
+            cls: "success",
+            action: () => {
+              const idx = state.inventaire.indexOf("Potion de soin");
+              if (idx !== -1) state.inventaire.splice(idx, 1);
+              state.vies += 1;
+              logMsg(`✨ Tu bois la Potion de soin ! Vies : ${state.vies}/3`, "ok");
+              updateHud();
+              runStepContent();
+            }
+          },
+          {
+            label: "Garder la Potion de soin pour plus tard",
+            cls: "secondary",
+            action: () => runStepContent()
+          }
+        ]);
+        return;
+      }
+      runStepContent();
+    }
+
+    function runStepContent() {
+      updateHud();
+      let degatsEpreuve = state.niveau <= 5 ? 1 : (state.niveau <= 8 ? 2 : 3);
+      logMsg(`<strong>--- Épreuve ${state.numEpreuve}/10 — Exploration du Niveau ${state.niveau} ---</strong>`);
+
+      if (state.dernierEtat === "alerte") {
+        logMsg(`🔥 Suite à l'épreuve précédente, le bruit ou l'alarme résonne encore !`, "warn");
+        const bIdx = state.inventaire.indexOf("Bottes rapides");
+        if (bIdx !== -1) {
+          state.inventaire.splice(bIdx, 1);
+          logMsg(`🥾 Tes Bottes rapides dissipent la menace et réduisent les risques !`, "ok");
+        } else {
+          degatsEpreuve += 1;
+        }
+      } else if (state.dernierEtat === "avantage") {
+        logMsg(`✨ Grâce à ta réussite précédente, tu repères plus facilement les issues de cette salle.`, "ok");
+      }
+
+      if (state.inventaire.includes("Lanterne") && !state.sortieTrouvee && state.numEpreuve >= 2) {
+        state.sortieTrouvee = true;
+        logMsg(`🏮 Grâce à ta Lanterne, tu éclaires les couloirs et repères la sortie du niveau !`, "ok");
+        updateHud();
+      }
+
+      if (state.sortieTrouvee && state.numEpreuve < 10) {
+        setChoices([
+          {
+            label: "1. Continuer à explorer les salles restantes",
+            action: () => continueExplorationOrCombat(degatsEpreuve)
+          },
+          {
+            label: "2. Se diriger directement vers la sortie du niveau",
+            cls: "success",
+            action: () => {
+              franchirSortie();
+              gagnerDecouverte(`Sortie du Niveau ${state.niveau} atteinte`);
+              finishStep(3, "avantage", true);
+            }
+          }
+        ]);
+        return;
+      }
+
+      continueExplorationOrCombat(degatsEpreuve);
+    }
+
+    function continueExplorationOrCombat(degatsEpreuve) {
+      const n = state.numEpreuve;
+      if ([2, 5, 8, 10].includes(n)) {
+        const ennemi = state.ennemis.length ? state.ennemis.pop() : choice(ENNEMIS_PAR_NIVEAU[state.niveau]);
+        startCombat(ennemi);
+        return;
+      }
+
+      const ev = state.evenements.length ? state.evenements.pop() : choice(EVENEMENTS_EXPLORATION);
+      const [, titre, description, opt1, opt2, bonChoix] = ev;
+      logMsg(`📍 <strong>${titre}</strong> : ${description}`);
+
+      setChoices([
+        { label: `1. ${opt1}`, action: () => resolveEvent("1", bonChoix, titre, degatsEpreuve) },
+        { label: `2. ${opt2}`, action: () => resolveEvent("2", bonChoix, titre, degatsEpreuve) }
+      ]);
+    }
+
+    function resolveEvent(choix, bonChoix, titre, degatsEpreuve) {
+      const n = state.numEpreuve;
+      if (choix === bonChoix) {
+        gagnerDecouverte(`${titre} (Niveau ${state.niveau})`);
+        if ((n === 4 || n === 7) && !state.sortieTrouvee) {
+          state.sortieTrouvee = true;
+          logMsg(`🧭 Grâce à ton exploration, tu localises la sortie du Niveau ${state.niveau} !`, "ok");
+        }
+        if (n === 6 && !state.inventaire.includes("Clé en fer")) {
+          state.inventaire.push("Clé en fer");
+          logMsg(`🔑 Objet trouvé : Clé en fer`, "ok");
+        } else if (n === 7 && state.vies < 3) {
+          state.vies += 1;
+          logMsg(`💧 Source revigorante : +1 vie ! (Vies : ${state.vies}/3)`, "ok");
+        }
+        finishStep(3, "avantage", false);
+      } else {
+        const menace = choice(ENNEMIS_PAR_NIVEAU[state.niveau]);
+        subirAttaqueEnnemi(`une embuscade de ${menace}`, degatsEpreuve);
+        finishStep(2, "alerte", false);
+      }
+    }
+
+    function startCombat(ennemi) {
+      let degatsEnnemi = state.niveau <= 4 ? 1 : (state.niveau <= 8 ? 2 : 3);
+      const recompensePieces = randInt(2, 3);
+      const styleEnnemi = choice(["rapide", "lourd", "rusé"]);
+
+      if (state.dernierEtat === "avantage") {
+        logMsg(`⚔️ Grâce à ton action précédente, tu surprends <strong>${ennemi}</strong> (style ${styleEnnemi}) !`, "ok");
+        degatsEnnemi = Math.max(1, degatsEnnemi - 1);
+      } else if (state.dernierEtat === "alerte") {
+        logMsg(`⚔️ Le bruit de l'épreuve précédente a alerté <strong>${ennemi}</strong> (style ${styleEnnemi}) !`, "warn");
+        const bIdx = state.inventaire.indexOf("Bottes rapides");
+        if (bIdx !== -1) {
+          state.inventaire.splice(bIdx, 1);
+          logMsg(`🥾 Tes Bottes rapides te permettent d'esquiver l'effet d'alerte !`, "ok");
+        } else {
+          degatsEnnemi += 1;
+        }
+      } else {
+        logMsg(`⚔️ <strong>${ennemi}</strong> (style ${styleEnnemi}) garde le passage vers la sortie !`);
+      }
+
+      setChoices([
+        {
+          label: "1. Attaquer avec ton Épée 🤺",
+          action: () => {
+            state.pieces += recompensePieces;
+            state.stats.ennemisElimines += 1;
+            logMsg(`🤺 Tu frappes ${ennemi} avec ton Épée et l'élimines ! (+${recompensePieces} 🪙, Total : ${state.pieces} 🪙)`, "ok");
+            if (styleEnnemi === "lourd" && state.niveau >= 4 && state.vies > 0) {
+              subirAttaqueEnnemi(ennemi, degatsEnnemi);
+            }
+            afterCombat(ennemi, 3, "avantage");
+          }
+        },
+        {
+          label: "2. Lever ton Bouclier pour te défendre et riposter",
+          action: () => {
+            const sIdx = state.inventaire.indexOf("Bouclier");
+            if (sIdx !== -1) {
+              state.inventaire.splice(sIdx, 1);
+              state.pieces += recompensePieces;
+              state.stats.ennemisElimines += 1;
+              logMsg(`🛡️ Tu bloques avec ton Bouclier (brisé) et ripostes ! ${ennemi} est éliminé (+${recompensePieces} 🪙).`, "ok");
+              afterCombat(ennemi, 3, "avantage");
+            } else {
+              logMsg(`Tu n'as pas de Bouclier en main !`, "warn");
+              subirAttaqueEnnemi(ennemi, degatsEnnemi);
+              if (state.vies > 0) {
+                state.pieces += recompensePieces;
+                state.stats.ennemisElimines += 1;
+                logMsg(`🤺 Tu élimines ${ennemi} avec ton Épée (+${recompensePieces} 🪙).`, "ok");
+              }
+              afterCombat(ennemi, 2, "alerte");
+            }
+          }
+        },
+        {
+          label: "3. Tenter une feinte rapide",
+          action: () => {
+            state.pieces += recompensePieces;
+            state.stats.ennemisElimines += 1;
+            logMsg(`⚡ Tu feintes ${ennemi} et frappes avec ton Épée (+${recompensePieces} 🪙).`, "ok");
+            if (styleEnnemi === "rapide" && state.niveau >= 6 && state.vies > 0) {
+              subirAttaqueEnnemi(ennemi, 1);
+            }
+            afterCombat(ennemi, 2, "neutre");
+          }
+        }
+      ]);
+    }
+
+    function afterCombat(ennemi, etoiles, nouvelEtat) {
+      const n = state.numEpreuve;
+      if (n === 5 && state.vies > 0 && !state.inventaire.includes("Bouclier")) {
+        state.inventaire.push("Bouclier");
+        logMsg(`🛡️ Tu ramasses un Bouclier sur le terrain !`, "ok");
+      }
+      if (n >= 6 && state.vies > 0 && !state.sortieTrouvee) {
+        state.sortieTrouvee = true;
+        logMsg(`🚪 Derrière ${ennemi}, tu aperçois la sortie du Niveau ${state.niveau} !`, "ok");
+      }
+      let franchie = false;
+      if (n === 10 && state.vies > 0) {
+        franchirSortie();
+        franchie = true;
+      }
+      finishStep(etoiles, nouvelEtat, franchie);
+    }
+
+    function finishStep(etoiles, nouvelEtat, sortieFranchie) {
+      state.etoilesNiveau += etoiles;
+      state.dernierEtat = nouvelEtat;
+      updateHud();
+
+      if (state.vies <= 0) {
+        handleElimination();
+        return;
+      }
+
+      const n = state.numEpreuve;
+      if (!sortieFranchie && [3, 7].includes(n)) {
+        pendingShopAfterStep = true;
+        setChoices([
+          { label: "🛒 Entrer dans la boutique du marchand", cls: "success", action: openShop },
+          { label: "Continuer l'exploration", cls: "secondary", action: advanceAfterStep }
+        ]);
+        return;
+      }
+
+      advanceStepOrLevel(sortieFranchie);
+    }
+
+    function openShop() {
+      document.getElementById("game-panel").classList.add("hidden");
+      document.getElementById("shop-panel").classList.remove("hidden");
+      updateShopStatus();
+    }
+
+    function updateShopStatus() {
+      document.getElementById("shop-status").textContent =
+        `Tu as ${state.pieces} 🪙 et ${state.vies}/3 vies. Inventaire : ${state.inventaire.length ? state.inventaire.join(", ") : "vide"}.`;
+      updateHud();
+    }
+
+    function buyItem(item) {
+      const map = {
+        potion: { prix: PRIX_POTION, nom: "Potion de soin", unique: false, msg: "🧪 Potion de soin ajoutée à l'inventaire !" },
+        bouclier: { prix: PRIX_BOUCLIER, nom: "Bouclier", unique: true, msg: "🛡️ Bouclier acheté !" },
+        lanterne: { prix: PRIX_LANTERNE, nom: "Lanterne", unique: true, msg: "🏮 Lanterne achetée !" },
+        bottes: { prix: PRIX_BOTTES, nom: "Bottes rapides", unique: true, msg: "🥾 Bottes rapides achetées !" },
+        cle: { prix: PRIX_CLE, nom: "Clé en fer", unique: true, msg: "🔑 Clé en fer achetée !" }
+      };
+      const info = map[item];
+      if (!info) return;
+      if (info.unique && state.inventaire.includes(info.nom)) {
+        logMsg(`Tu possèdes déjà ${info.nom}.`, "warn");
+        updateShopStatus();
+        return;
+      }
+      if (state.pieces < info.prix) {
+        logMsg(`Pas assez de pièces (il faut ${info.prix} 🪙, tu as ${state.pieces} 🪙).`, "warn");
+        updateShopStatus();
+        return;
+      }
+      state.pieces -= info.prix;
+      state.inventaire.push(info.nom);
+      logMsg(info.msg, "ok");
+      updateShopStatus();
+    }
+
+    function leaveShop() {
+      document.getElementById("shop-panel").classList.add("hidden");
+      document.getElementById("game-panel").classList.remove("hidden");
+      if (pendingShopAfterStep) {
+        pendingShopAfterStep = false;
+        advanceStepOrLevel(false);
+      }
+    }
+
+    function advanceAfterStep() {
+      advanceStepOrLevel(false);
+    }
+
+    function advanceStepOrLevel(sortieFranchie) {
+      if (!sortieFranchie && state.numEpreuve < 10) {
+        state.numEpreuve += 1;
+        prepareStep();
+        return;
+      }
+
+      logMsg(`📌 Fin de l'exploration du Niveau ${state.niveau} : tu as obtenu <strong>${state.etoilesNiveau} étoiles</strong> (minimum requis : ${ETOILES_REQUISES}).`);
+      if (state.etoilesNiveau >= ETOILES_REQUISES) {
+        state.etoilesTotales += state.etoilesNiveau;
+        if (state.niveau < 10) {
+          logMsg(`✅ Bravo ${state.nom} ! Tu passes au Niveau ${state.niveau + 1} !`, "ok");
+          startLevel(state.niveau + 1);
+        } else {
+          showVictory();
+        }
+      } else {
+        logMsg(`❌ Il te faut au moins ${ETOILES_REQUISES} étoiles pour valider le Niveau ${state.niveau}.`, "err");
+        setChoices([
+          { label: "🔁 Réexplorer ce niveau", cls: "warn", action: () => startLevel(state.niveau) }
+        ]);
+      }
+    }
+
+    function handleElimination() {
+      logMsg(`💀 <strong>${state.nom}</strong>, tu as été éliminé dans le donjon !`, "err");
+      setChoices([
+        { label: "🔄 Recommencer une nouvelle partie", cls: "success", action: () => startNewGame(true) }
+      ]);
+    }
+
+    function showVictory() {
+      updateHud();
+      logMsg(`<hr style="border-color:#334155;"><strong>🏆 VICTOIRE FINALE !</strong>`, "ok");
+      logMsg(`Aventurier : <strong>${state.nom}</strong> 🤺 — Tu as exploré les 10 donjons jusqu'à la sortie finale !`);
+      logMsg(`Total d'étoiles : <strong>${state.etoilesTotales} ⭐</strong> | Pièces : <strong>${state.pieces} 🪙</strong>`);
+      logMsg(`Découvertes : <strong>${state.stats.decouvertes} ✨</strong> | Ennemis éliminés : <strong>${state.stats.ennemisElimines} ⚔️</strong>`);
+      logMsg(`Vies restantes : <strong>${state.vies}/3 ❤️</strong> | Inventaire : <strong>${state.inventaire.length ? state.inventaire.join(", ") : "vide"}</strong>`);
+
+      setChoices([
+        { label: "🎮 Recommencer une nouvelle quête", cls: "success", action: () => startNewGame(true) }
+      ]);
+    }
+
+    document.getElementById("start-btn").addEventListener("click", () => startNewGame(false));
+    document.getElementById("player-name-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startNewGame(false);
+    });
+  </script>
+</body>
+</html>
 
